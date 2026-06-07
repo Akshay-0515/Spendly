@@ -1,9 +1,10 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, session, flash
 import sqlite3
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from database.db import get_db, init_db, seed_db
 
 app = Flask(__name__)
+app.secret_key = "spendly-dev-secret-change-in-prod"
 
 with app.app_context():
     init_db()
@@ -22,6 +23,8 @@ def landing():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "GET":
+        if session.get("user_id"):
+            return redirect(url_for("landing"))
         return render_template("register.html")
 
     name     = request.form.get("name",  "").strip()
@@ -62,9 +65,36 @@ def register_success():
     return render_template("register_success.html")
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if request.method == "GET":
+        if session.get("user_id"):
+            return redirect(url_for("landing"))
+        return render_template("login.html")
+
+    email    = request.form.get("email", "").strip()
+    password = request.form.get("password", "")
+
+    if not email or not password:
+        return render_template("login.html",
+                               error="Invalid email or password.",
+                               email=email)
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT id, name, password_hash FROM users WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+    if row is None or not check_password_hash(row["password_hash"], password):
+        return render_template("login.html",
+                               error="Invalid email or password.",
+                               email=email)
+
+    session["user_id"]   = row["id"]
+    session["user_name"] = row["name"]
+    flash(f"Welcome back, {row['name']}!", "success")
+    return redirect(url_for("landing"))
 
 
 # ------------------------------------------------------------------ #
@@ -83,7 +113,8 @@ def privacy():
 
 @app.route("/logout")
 def logout():
-    return "Logout — coming in Step 3"
+    session.clear()
+    return redirect(url_for("landing"))
 
 
 @app.route("/profile")
