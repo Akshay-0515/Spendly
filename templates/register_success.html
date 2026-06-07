@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Account created — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="auth-section">
+    <div class="auth-container">
+
+        <div class="auth-header">
+            <h1 class="auth-title">You're all set!</h1>
+            <p class="auth-subtitle">Your Spendly account has been created</p>
+        </div>
+
+        <div class="auth-card">
+            <p style="text-align: center; color: var(--ink-muted); margin-bottom: 1.5rem;">
+                Welcome aboard. You can now sign in and start tracking your expenses.
+            </p>
+            <a href="{{ url_for('login') }}" class="btn-submit"
+               style="display: block; text-align: center; text-decoration: none;">
+                Sign in to your account
+            </a>
+        </div>
+
+        <p class="auth-switch">
+            Changed your mind?
+            <a href="{{ url_for('register') }}">Create another account</a>
+        </p>
+
+    </div>
+</section>
+
+{% endblock %}
