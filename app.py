@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
 from database.db import get_db, init_db, seed_db
+from database.queries import get_user_by_id, get_summary_stats, get_recent_transactions, get_category_breakdown
 
 app = Flask(__name__)
 app.secret_key = "spendly-dev-secret-change-in-prod"
@@ -121,42 +122,20 @@ def logout():
 def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
-    from datetime import datetime
     uid = session["user_id"]
-    with get_db() as conn:
-        row = conn.execute(
-            "SELECT name, email, created_at FROM users WHERE id = ?",
-            (uid,)
-        ).fetchone()
-        total = conn.execute(
-            "SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE user_id = ?",
-            (uid,)
-        ).fetchone()[0]
-        count = conn.execute(
-            "SELECT COUNT(*) FROM expenses WHERE user_id = ?",
-            (uid,)
-        ).fetchone()[0]
-        categories = conn.execute(
-            "SELECT category, SUM(amount) AS subtotal FROM expenses"
-            " WHERE user_id = ? GROUP BY category ORDER BY subtotal DESC",
-            (uid,)
-        ).fetchall()
-        recent = conn.execute(
-            "SELECT date, description, category, amount FROM expenses"
-            " WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT 5",
-            (uid,)
-        ).fetchall()
-    member_since = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").strftime("%d %b %Y")
-    top_category = categories[0]["category"] if categories else "—"
-    initials = "".join(w[0].upper() for w in row["name"].split()[:2])
+    user = get_user_by_id(uid)
+    stats = get_summary_stats(uid)
+    recent = get_recent_transactions(uid)
+    categories = get_category_breakdown(uid)
+    initials = "".join(w[0].upper() for w in user["name"].split()[:2])
     return render_template("profile.html",
-                           name=row["name"],
-                           email=row["email"],
-                           member_since=member_since,
+                           name=user["name"],
+                           email=user["email"],
+                           member_since=user["member_since"],
                            initials=initials,
-                           total=total,
-                           count=count,
-                           top_category=top_category,
+                           total=stats["total_spent"],
+                           count=stats["transaction_count"],
+                           top_category=stats["top_category"],
                            categories=categories,
                            recent=recent)
 

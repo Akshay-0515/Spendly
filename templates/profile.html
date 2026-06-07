@@ -73,15 +73,14 @@
             {% if categories %}
             <div class="prof-cat-list">
                 {% for cat in categories %}
-                {% set pct = (cat["subtotal"] / total * 100) | round(1) if total > 0 else 0 %}
                 <div class="prof-cat-row">
                     <div class="prof-cat-header">
-                        <span class="prof-cat-name">{{ cat["category"] }}</span>
-                        <span class="prof-cat-amount">₹{{ "%.2f"|format(cat["subtotal"]) }}</span>
+                        <span class="prof-cat-name">{{ cat["name"] }}</span>
+                        <span class="prof-cat-amount">₹{{ "%.2f"|format(cat["amount"]) }}</span>
                     </div>
                     <div class="prof-bar-track">
-                        <div class="prof-bar-fill prof-bar-{{ cat['category'] | lower }}"
-                             style="width: {{ pct }}%"></div>
+                        <div class="prof-bar-fill prof-bar-{{ cat['name'] | lower }}"
+                             style="width: {{ cat['pct'] }}%"></div>
                     </div>
                 </div>
                 {% endfor %}
