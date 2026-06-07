@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="prof-page">
+
+    <!-- Header card: avatar + identity -->
+    <div class="prof-header-card">
+        <div class="prof-avatar">{{ initials }}</div>
+        <div class="prof-identity">
+            <h1 class="prof-name">{{ name }}</h1>
+            <p class="prof-meta">{{ email }}</p>
+            <p class="prof-meta">Member since {{ member_since }}</p>
+        </div>
+    </div>
+
+    <!-- 3 stat cards -->
+    <div class="prof-stats">
+        <div class="prof-stat-card">
+            <span class="prof-stat-label">TOTAL SPENT</span>
+            <span class="prof-stat-value">₹{{ "%.2f"|format(total) }}</span>
+        </div>
+        <div class="prof-stat-card">
+            <span class="prof-stat-label">TRANSACTIONS</span>
+            <span class="prof-stat-value">{{ count }}</span>
+        </div>
+        <div class="prof-stat-card">
+            <span class="prof-stat-label">TOP CATEGORY</span>
+            <span class="prof-stat-value prof-stat-display">{{ top_category }}</span>
+        </div>
+    </div>
+
+    <!-- Bottom two-column section -->
+    <div class="prof-bottom">
+
+        <!-- Recent Transactions -->
+        <div class="prof-card prof-transactions">
+            <h2 class="prof-section-title">Recent Transactions</h2>
+            {% if recent %}
+            <table class="prof-table">
+                <thead>
+                    <tr>
+                        <th>DATE</th>
+                        <th>DESCRIPTION</th>
+                        <th>CATEGORY</th>
+                        <th class="prof-th-amount">AMOUNT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in recent %}
+                    <tr>
+                        <td class="prof-td-date">{{ tx["date"] }}</td>
+                        <td>{{ tx["description"] or "—" }}</td>
+                        <td><span class="prof-badge prof-badge-{{ tx['category'] | lower }}">{{ tx["category"] }}</span></td>
+                        <td class="prof-td-amount">₹{{ "%.2f"|format(tx["amount"]) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="prof-empty">No transactions yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- By Category -->
+        <div class="prof-card prof-categories">
+            <h2 class="prof-section-title">By Category</h2>
+            {% if categories %}
+            <div class="prof-cat-list">
+                {% for cat in categories %}
+                {% set pct = (cat["subtotal"] / total * 100) | round(1) if total > 0 else 0 %}
+                <div class="prof-cat-row">
+                    <div class="prof-cat-header">
+                        <span class="prof-cat-name">{{ cat["category"] }}</span>
+                        <span class="prof-cat-amount">₹{{ "%.2f"|format(cat["subtotal"]) }}</span>
+                    </div>
+                    <div class="prof-bar-track">
+                        <div class="prof-bar-fill prof-bar-{{ cat['category'] | lower }}"
+                             style="width: {{ pct }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="prof-empty">No data yet.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -24,7 +24,7 @@ def landing():
 def register():
     if request.method == "GET":
         if session.get("user_id"):
-            return redirect(url_for("landing"))
+            return redirect(url_for("profile"))
         return render_template("register.html")
 
     name     = request.form.get("name",  "").strip()
@@ -69,7 +69,7 @@ def register_success():
 def login():
     if request.method == "GET":
         if session.get("user_id"):
-            return redirect(url_for("landing"))
+            return redirect(url_for("profile"))
         return render_template("login.html")
 
     email    = request.form.get("email", "").strip()
@@ -94,7 +94,7 @@ def login():
     session["user_id"]   = row["id"]
     session["user_name"] = row["name"]
     flash(f"Welcome back, {row['name']}!", "success")
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 # ------------------------------------------------------------------ #
@@ -119,7 +119,46 @@ def logout():
 
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    from datetime import datetime
+    uid = session["user_id"]
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT name, email, created_at FROM users WHERE id = ?",
+            (uid,)
+        ).fetchone()
+        total = conn.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE user_id = ?",
+            (uid,)
+        ).fetchone()[0]
+        count = conn.execute(
+            "SELECT COUNT(*) FROM expenses WHERE user_id = ?",
+            (uid,)
+        ).fetchone()[0]
+        categories = conn.execute(
+            "SELECT category, SUM(amount) AS subtotal FROM expenses"
+            " WHERE user_id = ? GROUP BY category ORDER BY subtotal DESC",
+            (uid,)
+        ).fetchall()
+        recent = conn.execute(
+            "SELECT date, description, category, amount FROM expenses"
+            " WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT 5",
+            (uid,)
+        ).fetchall()
+    member_since = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").strftime("%d %b %Y")
+    top_category = categories[0]["category"] if categories else "—"
+    initials = "".join(w[0].upper() for w in row["name"].split()[:2])
+    return render_template("profile.html",
+                           name=row["name"],
+                           email=row["email"],
+                           member_since=member_since,
+                           initials=initials,
+                           total=total,
+                           count=count,
+                           top_category=top_category,
+                           categories=categories,
+                           recent=recent)
 
 
 @app.route("/expenses/add")
